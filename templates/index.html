@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WikiStream</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: {
+                            bg: '#000000',
+                            card: '#000000',
+                            border: '#2f3336',
+                            text: '#e7e9ea',
+                            muted: '#71767b',
+                            accent: '#1d9bf0',
+                            hover: '#16181c'
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                        'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #000000; color: #e7e9ea; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Loading Skeleton Animation */
+        .skeleton {
+            background: linear-gradient(90deg, #16181c 25%, #2f3336 50%, #16181c 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .line-clamp-4 {
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#1d9bf0] selection:text-white overflow-y-scroll">
+
+    <!-- Mobile Header -->
+    <div class="fixed top-0 z-50 w-full bg-black/80 backdrop-blur-md border-b border-dark-border flex items-center px-4 py-3 gap-4 sm:hidden">
+        <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-lg flex-shrink-0" onclick="resetHome()">W</div>
+        <div class="flex-1 relative group">
+             <i class="fas fa-search absolute left-3 top-2.5 text-dark-muted text-sm"></i>
+             <input type="text" id="search-input-mobile" placeholder="Search Wikipedia" 
+                    class="w-full bg-[#202327] border-none rounded-full py-2 pl-10 pr-4 text-sm text-dark-text placeholder-dark-muted focus:ring-1 focus:ring-[#1d9bf0] focus:bg-black transition-all outline-none">
+        </div>
+        <i class="fas fa-sparkles text-lg text-[#1d9bf0]" onclick="resetHome()"></i>
+    </div>
+
+    <!-- Layout Container -->
+    <div class="max-w-7xl mx-auto flex justify-center min-h-screen">
+        
+        <!-- Sidebar (Desktop) -->
+        <div class="hidden sm:flex w-[275px] flex-col justify-between h-screen sticky top-0 px-2 py-4 border-r border-dark-border mr-4 lg:mr-8">
+            <div class="space-y-6">
+                <div class="px-3">
+                    <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-2xl hover:bg-gray-200 transition-colors cursor-pointer">W</div>
+                </div>
+                <nav class="space-y-2">
+                    <a href="#" onclick="resetHome(); return false;" class="flex items-center gap-4 px-3 py-3 rounded-full text-xl font-bold hover:bg-white/10 w-max pr-8 transition-colors"><i class="fas fa-home"></i> Home</a>
+                    <a href="#" onclick="resetHome(); return false;" class="flex items-center gap-4 px-3 py-3 rounded-full text-xl text-dark-text hover:bg-dark-hover w-max pr-8 transition-colors"><i class="fas fa-hashtag"></i> Explore</a>
+                </nav>
+            </div>
+            <div class="px-3 mb-4">
+                <div class="flex items-center gap-3 p-3 rounded-full hover:bg-dark-hover cursor-pointer transition-colors">
+                    <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-bold">A</div>
+                    <div class="leading-tight">
+                        <div class="font-bold">Azzar</div>
+                        <div class="text-dark-muted text-sm">@azzar_budiyanto</div>
+                    </div>
+                    <i class="fas fa-ellipsis-h ml-auto text-dark-text"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Feed -->
+        <main class="w-full max-w-[600px] border-x border-dark-border min-h-screen sm:mt-0 mt-14">
+            
+            <!-- Desktop Header -->
+            <div class="hidden sm:block sticky top-0 z-40 bg-black/80 backdrop-blur-md border-b border-dark-border px-4 py-3 flex justify-end items-center">
+                <!-- Search Bar -->
+                <div class="relative w-full max-w-md group">
+                    <i class="fas fa-search absolute left-4 top-3 text-dark-muted group-focus-within:text-[#1d9bf0]"></i>
+                    <input type="text" id="search-input" placeholder="Search Wikipedia" 
+                        class="w-full bg-[#202327] border-none rounded-full py-2 pl-12 pr-4 text-dark-text placeholder-dark-muted focus:ring-1 focus:ring-[#1d9bf0] focus:bg-black transition-all outline-none">
+                </div>
+            </div>
+
+            <!-- Composer Removed -->
+
+
+            <!-- Infinite Stream -->
+            <div id="stream" class="divide-y divide-dark-border">
+                <!-- Content injected here -->
+            </div>
+            
+            <!-- Loader -->
+            <div id="loader" class="py-8 px-4 space-y-4">
+                <div class="flex gap-4">
+                    <div class="w-10 h-10 rounded-full skeleton flex-shrink-0"></div>
+                    <div class="flex-1 space-y-2">
+                        <div class="h-4 w-1/3 skeleton rounded"></div>
+                        <div class="h-4 w-full skeleton rounded"></div>
+                        <div class="h-4 w-3/4 skeleton rounded"></div>
+                        <div class="h-48 w-full skeleton rounded-xl mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar (Trends) -->
+        <div class="hidden lg:block w-[350px] pl-8 py-4 h-screen sticky top-0">
+            <div class="bg-[#16181c] rounded-2xl p-4 space-y-4">
+                <h3 class="font-bold text-xl">What's happening</h3>
+                
+                <div class="space-y-4">
+                    <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors">
+                        <div class="text-xs text-dark-muted flex justify-between">
+                            <span>Technology · Trending</span>
+                            <i class="fas fa-ellipsis-h"></i>
+                        </div>
+                        <div class="font-bold">OpenClaw</div>
+                        <div class="text-xs text-dark-muted">12.5K posts</div>
+                    </div>
+                    
+                    <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors">
+                        <div class="text-xs text-dark-muted flex justify-between">
+                            <span>Indonesia · Trending</span>
+                            <i class="fas fa-ellipsis-h"></i>
+                        </div>
+                        <div class="font-bold">#NasiGoreng</div>
+                        <div class="text-xs text-dark-muted">54.2K posts</div>
+                    </div>
+
+                     <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors">
+                        <div class="text-xs text-dark-muted flex justify-between">
+                            <span>Science · Trending</span>
+                            <i class="fas fa-ellipsis-h"></i>
+                        </div>
+                        <div class="font-bold">SpaceX</div>
+                        <div class="text-xs text-dark-muted">102K posts</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div id="modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-0 sm:p-8" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-[#242d34]/90 backdrop-blur-sm transition-opacity opacity-0" id="modal-backdrop"></div>
+        
+        <div class="relative w-full max-w-2xl bg-black rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[100dvh] sm:max-h-[90vh] transition-all transform scale-95 opacity-0 border border-dark-border" id="modal-panel">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-4 py-3 border-b border-dark-border sticky top-0 bg-black z-10">
+                <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+                <div class="font-bold text-lg">Article View</div>
+                <div class="w-8"></div> <!-- Spacer -->
+            </div>
+
+            <!-- Modal Content (Scrollable) -->
+            <div class="overflow-y-auto custom-scrollbar flex-1 pb-10">
+                <div id="modal-img-container" class="w-full bg-[#16181c] hidden">
+                    <img id="modal-img" class="w-full h-auto max-h-[500px] object-contain mx-auto" src="" alt="">
+                </div>
+                
+                <div class="px-5 py-4">
+                    <h1 id="modal-title" class="text-2xl font-bold mb-2 text-white"></h1>
+                    <div class="flex gap-2 mb-6 text-dark-muted text-sm">
+                        <span><i class="fab fa-wikipedia-w"></i> Wikipedia</span>
+                        <span>•</span>
+                        <span>Just now</span>
+                    </div>
+
+                    <div class="prose prose-invert max-w-none">
+                        <p id="modal-desc" class="text-[17px] leading-7 text-[#e7e9ea]"></p>
+                    </div>
+
+                    <a id="modal-link" href="#" target="_blank" class="mt-8 block w-full bg-white text-black font-bold text-center py-3 rounded-full hover:bg-gray-200 transition-colors">
+                        Read on Wikipedia
+                    </a>
+                </div>
+            </div>
+
+            <!-- Modal Actions Footer -->
+            <div class="border-t border-dark-border px-4 py-3 flex justify-around text-dark-muted bg-black">
+                <button class="hover:text-[#1d9bf0] transition-colors"><i class="far fa-comment text-xl"></i></button>
+                <button class="hover:text-[#00ba7c] transition-colors"><i class="fas fa-retweet text-xl"></i></button>
+                <button class="hover:text-[#f91880] transition-colors"><i class="far fa-heart text-xl"></i></button>
+                <button class="hover:text-[#1d9bf0] transition-colors"><i class="far fa-share-square text-xl"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State & Config ---
+        const stream = document.getElementById('stream');
+        const loader = document.getElementById('loader');
+        const searchInput = document.getElementById('search-input');
+        const searchInputMobile = document.getElementById('search-input-mobile');
+        
+        let isLoading = false;
+        let idCounter = 0;
+        let currentMode = 'random'; // 'random' or 'search'
+        let currentSearchQuery = '';
+        let searchOffset = 0;
+        let randomOffset = 0;
+
+        // --- Elements: Modal ---
+        const modal = document.getElementById('modal');
+        const backdrop = document.getElementById('modal-backdrop');
+        const panel = document.getElementById('modal-panel');
+        const modalImg = document.getElementById('modal-img');
+        const modalImgContainer = document.getElementById('modal-img-container');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const modalLink = document.getElementById('modal-link');
+
+        // --- Search Logic ---
+        function handleSearch(e) {
+             if (e.key === 'Enter') {
+                const query = e.target.value.trim();
+                // Sync inputs
+                if(searchInput) searchInput.value = query;
+                if(searchInputMobile) searchInputMobile.value = query;
+
+                if (query) {
+                    startSearch(query);
+                    // Hide keyboard on mobile
+                    e.target.blur();
+                } else {
+                    resetHome();
+                }
+            }
+        }
+
+        if (searchInput) searchInput.addEventListener('keydown', handleSearch);
+        if (searchInputMobile) searchInputMobile.addEventListener('keydown', handleSearch);
+
+        function startSearch(query) {
+            currentMode = 'search';
+            currentSearchQuery = query;
+            searchOffset = 0;
+            stream.innerHTML = ''; // Clear feed
+            window.scrollTo(0, 0);
+            fetchContent();
+        }
+
+        function resetHome() {
+            currentMode = 'random';
+            currentSearchQuery = '';
+            randomOffset = 0;
+            if (searchInput) searchInput.value = '';
+            if (searchInputMobile) searchInputMobile.value = '';
+            stream.innerHTML = '';
+            window.scrollTo(0, 0);
+            fetchContent();
+        }
+
+        // --- Fetch Logic ---
+        async function fetchContent() {
+            if (isLoading) return;
+            isLoading = true;
+            loader.classList.remove('hidden'); 
+            
+            let url = `/api/feed?mode=${currentMode}`;
+            if (currentMode === 'search') {
+                url += `&query=${encodeURIComponent(currentSearchQuery)}&offset=${searchOffset}`;
+            } else {
+                url += `&offset=${randomOffset}`;
+            }
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                if (!data.query) {
+                    // No results found
+                    if (currentMode === 'search' && searchOffset === 0) {
+                        stream.innerHTML = `<div class="text-center py-10 text-dark-muted">No results found for "${currentSearchQuery}"</div>`;
+                    }
+                    return;
+                }
+
+                const pages = Object.values(data.query.pages || {});
+
+                // Increment offsets for next load
+                if (currentMode === 'search') {
+                    searchOffset += 10;
+                } else {
+                    randomOffset += 1; // Backend treats this as "page number" slot
+                }
+
+                if (currentMode === 'search') {
+                    pages.forEach(renderTweet);
+                } else {
+
+                    // Random mode filtering
+                    const validPages = pages.filter(p => 
+                        (p.thumbnail && p.thumbnail.source) || (p.extract && p.extract.length > 200)
+                    );
+                    validPages.forEach(renderTweet);
+                    
+                    if (validPages.length < 3) fetchContent();
+                }
+
+            } catch (e) {
+                console.error("Wiki Error", e);
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // --- Rendering ---
+        function renderTweet(page) {
+            const hasImage = !!page.thumbnail;
+            const articleId = `article-${page.pageid}-${idCounter++}`;
+            const domain = "en.wikipedia.org";
+            
+            const div = document.createElement('article');
+            div.className = "px-4 py-3 hover:bg-dark-hover transition-colors cursor-pointer border-b border-dark-border animate-slide-up opacity-0";
+            div.style.animationDelay = `${Math.random() * 0.2}s`; // Stagger effect
+
+            const imgHtml = hasImage 
+                ? `<div class="mt-3 rounded-2xl overflow-hidden border border-dark-border relative group">
+                     <img src="${page.thumbnail.source}" class="w-full h-auto max-h-[500px] object-cover bg-[#16181c]" loading="lazy" alt="Image">
+                   </div>`
+                : '';
+
+            div.innerHTML = `
+                <div class="flex gap-3">
+                    <!-- Avatar -->
+                    <div class="flex-shrink-0">
+                        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-lg select-none">
+                            W
+                        </div>
+                    </div>
+                    
+                    <!-- Content Column -->
+                    <div class="flex-1 min-w-0">
+                        <!-- Header Line -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1 truncate text-[15px]">
+                                <span class="font-bold text-dark-text truncate hover:underline">${page.title}</span>
+                                <i class="fas fa-check-circle text-[#1d9bf0] text-xs"></i>
+                                <span class="text-dark-muted truncate">@Wikipedia · <span class="hover:underline">Just now</span></span>
+                            </div>
+                            <button class="text-dark-muted hover:bg-[#1d9bf0]/10 hover:text-[#1d9bf0] w-8 h-8 rounded-full flex items-center justify-center transition-colors">
+                                <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                        </div>
+
+                        <!-- Tweet Body -->
+                        <div class="mt-1 text-[15px] leading-6 text-dark-text whitespace-pre-line line-clamp-4">
+                            ${page.extract}
+                        </div>
+
+                        <!-- Media -->
+                        ${imgHtml}
+
+                        <!-- Action Bar -->
+                        <div class="flex justify-between mt-3 max-w-[425px] text-dark-muted text-[13px] border-t border-dark-border pt-3">
+                            
+                            <!-- Read (External) -->
+                            <a href="https://en.wikipedia.org/?curid=${page.pageid}" target="_blank" 
+                               class="group flex items-center gap-2 hover:text-[#1d9bf0] transition-colors"
+                               onclick="event.stopPropagation();">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-[#1d9bf0]/10 transition-colors">
+                                    <i class="fas fa-external-link-alt text-base"></i>
+                                </div>
+                                <span>Read</span>
+                            </a>
+
+                            <!-- Related (Search this topic) -->
+                            <button class="group flex items-center gap-2 hover:text-[#00ba7c] transition-colors"
+                                    onclick="event.stopPropagation(); startSearch('${page.title.replace(/'/g, "\\'")}');">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-[#00ba7c]/10 transition-colors">
+                                    <i class="fas fa-project-diagram text-base"></i>
+                                </div>
+                                <span>Related</span>
+                            </button>
+
+                            <!-- Dismiss -->
+                            <button class="group flex items-center gap-2 hover:text-[#f91880] transition-colors"
+                                    onclick="event.stopPropagation(); this.closest('article').remove();">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-[#f91880]/10 transition-colors">
+                                    <i class="fas fa-times text-lg"></i>
+                                </div>
+                                <span>Dismiss</span>
+                            </button>
+
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Click Handler (Stop propagation on action buttons)
+            div.addEventListener('click', (e) => {
+                if(e.target.closest('button')) return;
+                openModal(page);
+            });
+
+            stream.appendChild(div);
+        }
+
+        // --- Modal Logic ---
+        function openModal(page) {
+            modalTitle.innerText = page.title;
+            modalDesc.innerText = page.extract;
+            modalLink.href = `https://en.wikipedia.org/?curid=${page.pageid}`;
+            
+            if (page.thumbnail) {
+                modalImg.src = page.thumbnail.source;
+                modalImgContainer.classList.remove('hidden');
+            } else {
+                modalImgContainer.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Animation In
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('opacity-0', 'scale-95');
+                panel.classList.add('opacity-100', 'scale-100');
+            });
+            
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            backdrop.classList.add('opacity-0');
+            panel.classList.remove('opacity-100', 'scale-100');
+            panel.classList.add('opacity-0', 'scale-95');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }, 200);
+        }
+
+        // Close on backdrop click
+        modal.addEventListener('click', (e) => {
+            if (e.target === backdrop || e.target === modal) closeModal();
+        });
+
+        // Close on Escape
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        });
+
+        // --- Infinite Scroll ---
+        window.addEventListener('scroll', () => {
+            const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+            if (scrollTop + clientHeight >= scrollHeight - 600) {
+                fetchContent();
+            }
+        });
+
+        // Init
+        fetchContent();
+        fetchContent(); // Pre-load a bit more
+    </script>
+</body>
+</html>
