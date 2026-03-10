@@ -67,9 +67,56 @@
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
+
+        /* Back to Top Button */
+        #back-to-top {
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #back-to-top.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Pull to Refresh */
+        #pull-indicator {
+            transition: all 0.3s ease;
+        }
+
+        /* Toast Notification */
+        .toast {
+            animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .toast-out {
+            animation: toastOut 0.3s ease forwards;
+        }
+        @keyframes toastIn {
+            0% { transform: translateY(100px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes toastOut {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(100px); opacity: 0; }
+        }
+
+        /* Smooth scroll */
+        html { scroll-behavior: smooth; }
     </style>
 </head>
 <body class="antialiased selection:bg-[#1d9bf0] selection:text-white overflow-y-scroll">
+
+    <!-- Pull to Refresh Indicator -->
+    <div id="pull-indicator" class="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center overflow-hidden bg-black/50 sm:hidden" style="height: 0px; opacity: 0;">
+        <i class="fas fa-sync-alt text-[#1d9bf0] text-2xl transition-transform"></i>
+    </div>
+
+    <!-- Back to Top Button -->
+    <button id="back-to-top" class="fixed bottom-8 right-8 z-[60] w-12 h-12 bg-[#1d9bf0] text-white rounded-full shadow-lg shadow-[#1d9bf0]/30 flex items-center justify-center hover:bg-[#1a8cd8] active:scale-90 transition-all">
+        <i class="fas fa-arrow-up text-lg"></i>
+    </button>
 
     <!-- Mobile Header -->
     <div class="fixed top-0 z-50 w-full bg-black/80 backdrop-blur-md border-b border-dark-border flex items-center px-4 py-3 gap-4 sm:hidden">
@@ -454,12 +501,26 @@
             if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
         });
 
-        // --- Infinite Scroll ---
+        // --- Infinite Scroll + Back to Top ---
+        const backToTop = document.getElementById('back-to-top');
         window.addEventListener('scroll', () => {
             const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+            
+            // Infinite scroll
             if (scrollTop + clientHeight >= scrollHeight - 600) {
                 fetchContent();
             }
+            
+            // Back to top visibility
+            if (scrollTop > 400) {
+                backToTop.classList.add('visible');
+            } else {
+                backToTop.classList.remove('visible');
+            }
+        });
+
+        backToTop.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
         // Init
@@ -500,6 +561,81 @@
             if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
             if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
             return num;
+        }
+
+        // --- Pull to Refresh (Mobile Touch) ---
+        let pullStartY = 0;
+        let isPulling = false;
+        const pullIndicator = document.getElementById('pull-indicator');
+        
+        document.addEventListener('touchstart', (e) => {
+            if (window.scrollY === 0) {
+                pullStartY = e.touches[0].clientY;
+                isPulling = true;
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (!isPulling) return;
+            const pullDistance = e.touches[0].clientY - pullStartY;
+            if (pullDistance > 0 && pullDistance < 150) {
+                pullIndicator.style.height = `${Math.min(pullDistance, 80)}px`;
+                pullIndicator.style.opacity = Math.min(pullDistance / 80, 1);
+                const rotation = (pullDistance / 80) * 360;
+                pullIndicator.querySelector('i').style.transform = `rotate(${rotation}deg)`;
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchend', () => {
+            if (!isPulling) return;
+            isPulling = false;
+            const currentHeight = parseInt(pullIndicator.style.height || '0');
+            
+            if (currentHeight >= 60) {
+                // Trigger refresh
+                pullIndicator.style.height = '50px';
+                pullIndicator.querySelector('i').classList.add('animate-spin');
+                
+                showToast('Refreshing feed...', 'info');
+                stream.innerHTML = '';
+                randomOffset = 0;
+                searchOffset = 0;
+                
+                setTimeout(() => {
+                    fetchContent();
+                    fetchTrends();
+                    pullIndicator.style.height = '0px';
+                    pullIndicator.style.opacity = '0';
+                    pullIndicator.querySelector('i').classList.remove('animate-spin');
+                    showToast('Feed refreshed!', 'success');
+                }, 800);
+            } else {
+                pullIndicator.style.height = '0px';
+                pullIndicator.style.opacity = '0';
+            }
+        });
+
+        // --- Toast System ---
+        function showToast(message, type = 'info') {
+            const existing = document.getElementById('toast');
+            if (existing) existing.remove();
+
+            const colors = {
+                info: 'bg-[#1d9bf0]',
+                success: 'bg-[#00ba7c]',
+                error: 'bg-[#f4212e]'
+            };
+
+            const toast = document.createElement('div');
+            toast.id = 'toast';
+            toast.className = `toast fixed bottom-6 left-1/2 -translate-x-1/2 ${colors[type]} text-white px-6 py-3 rounded-full font-medium text-sm shadow-lg z-[200] flex items-center gap-2`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-info-circle'}"></i> ${message}`;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('toast-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
         }
     </script>
 </body>
