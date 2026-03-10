@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - WikiStream</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: {
+                            bg: '#000000',
+                            card: '#000000',
+                            border: '#2f3336',
+                            text: '#e7e9ea',
+                            muted: '#71767b',
+                            accent: '#1d9bf0',
+                            hover: '#16181c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #000000; color: #e7e9ea; }
+        .wiki-content a { color: #1d9bf0; text-decoration: none; }
+        .wiki-content a:hover { text-decoration: underline; }
+        .wiki-content p { margin-bottom: 1.8rem; line-height: 1.8; font-size: 19px; }
+        .wiki-content h2 { font-size: 2.25rem; font-weight: 800; margin-top: 4rem; margin-bottom: 1.5rem; border-bottom: 1px solid #2f3336; padding-bottom: 0.5rem; color: #fff; }
+        .wiki-content h3 { font-size: 1.75rem; font-weight: 700; margin-top: 2.5rem; margin-bottom: 1.25rem; color: #fff; }
+        .wiki-content ul { list-style-type: disc; margin-left: 2rem; margin-bottom: 1.8rem; color: #e7e9ea; }
+        .wiki-content li { margin-bottom: 0.75rem; font-size: 18px; line-height: 1.7; }
+        
+        /* Infobox & Thumb Styling */
+        .wiki-content .thumb { float: right; margin-left: 2rem; margin-bottom: 2rem; border: 1px solid #2f3336; padding: 0.5rem; background: #16181c; max-width: 450px; border-radius: 16px; }
+        .wiki-content .infobox { float: right; clear: right; margin-left: 2rem; margin-bottom: 2rem; border: 1px solid #2f3336; padding: 1.5rem; background: #000; font-size: 0.95rem; width: 360px; border-radius: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
+        .wiki-content .infobox th { padding: 6px 10px; text-align: left; color: #71767b; font-weight: 500; border-bottom: 1px solid #16181c; }
+        .wiki-content .infobox td { padding: 6px 10px; color: #e7e9ea; border-bottom: 1px solid #16181c; }
+        .wiki-content .infobox caption { font-weight: 700; font-size: 1.1rem; padding-bottom: 10px; color: #fff; }
+        
+        .wiki-content .mw-empty-elt { display: none; }
+        .wiki-content .navbox, .wiki-content .metadata, .wiki-content .reflist { display: none; } /* Hide complex footer elements */
+        
+        /* Skeleton Animation */
+        .skeleton {
+            background: linear-gradient(90deg, #16181c 25%, #2f3336 50%, #16181c 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #2f3336; border-radius: 6px; border: 3px solid #000; }
+        ::-webkit-scrollbar-thumb:hover { background: #3e4144; }
+
+        @media (max-width: 768px) {
+            .wiki-content .thumb, .wiki-content .infobox { float: none !important; margin-left: 0 !important; width: 100% !important; margin-bottom: 2rem; }
+            .wiki-content p { font-size: 17px; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#1d9bf0]/30">
+
+    <!-- Desktop Sidebar (Simplified) -->
+    <div class="hidden lg:flex flex-col fixed left-0 top-0 h-screen w-[275px] border-r border-dark-border px-4 py-6 justify-between">
+        <div class="space-y-8">
+            <div class="px-2">
+                <a href="/" class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-2xl hover:bg-gray-200 transition-colors">W</a>
+            </div>
+            <nav class="space-y-1">
+                <a href="/" class="flex items-center gap-4 px-4 py-3 rounded-full text-xl font-bold hover:bg-white/10 transition-colors">
+                    <i class="fas fa-home"></i> <span>Home</span>
+                </a>
+                <button onclick="history.back()" class="flex items-center gap-4 px-4 py-3 rounded-full text-xl hover:bg-white/10 transition-colors w-full text-left">
+                    <i class="fas fa-arrow-left"></i> <span>Back</span>
+                </button>
+            </nav>
+        </div>
+        <div class="px-2 pb-4">
+             <div class="text-dark-muted text-xs">WikiStream Reader v1.1</div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="lg:ml-[275px] min-h-screen flex justify-start">
+        <!-- Main Column (Expanded width for Desktop) -->
+        <main class="w-full lg:max-w-4xl border-x border-dark-border min-h-screen">
+            
+            <!-- Top Navigation Bar -->
+            <nav class="sticky top-0 z-50 bg-black/80 backdrop-blur-md border-b border-dark-border h-14 flex items-center px-4 gap-8">
+                <button onclick="history.back()" class="w-9 h-9 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+                    <i class="fas fa-arrow-left text-lg"></i>
+                </button>
+                <div class="flex flex-col">
+                    <span id="nav-title" class="font-bold text-lg leading-tight truncate max-w-[250px] sm:max-w-none">{{ title }}</span>
+                    <span class="text-xs text-dark-muted">Wikipedia Content</span>
+                </div>
+            </nav>
+
+            <div class="px-6 lg:px-12 py-8">
+                <!-- Loading State -->
+                <div id="loading" class="space-y-6">
+                    <div class="h-12 w-3/4 skeleton rounded-xl"></div>
+                    <div class="flex gap-2">
+                        <div class="h-4 w-24 skeleton rounded"></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="h-4 w-full skeleton rounded"></div>
+                        <div class="h-4 w-full skeleton rounded"></div>
+                        <div class="h-4 w-4/6 skeleton rounded"></div>
+                    </div>
+                    <div class="h-80 w-full skeleton rounded-2xl"></div>
+                </div>
+
+                <!-- Article Container -->
+                <article id="article" class="hidden opacity-0 transition-opacity duration-500">
+                    <header class="mb-10">
+                        <h1 id="article-display-title" class="text-[34px] sm:text-[42px] font-extrabold text-white leading-[1.1] mb-4"></h1>
+                        <div class="flex items-center gap-3 text-dark-muted text-[15px]">
+                            <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-lg">W</div>
+                            <div class="flex flex-col">
+                                <span class="text-white font-bold">Wikipedia</span>
+                                <span id="article-date"></span>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <div id="content" class="wiki-content text-dark-text">
+                        <!-- Content will be injected here -->
+                    </div>
+
+                    <footer class="mt-16 pt-10 border-t border-dark-border mb-32">
+                        <div class="bg-dark-hover rounded-2xl p-6 text-center">
+                            <h3 class="font-bold text-xl mb-2 text-white">Did you like this?</h3>
+                            <p class="text-dark-muted text-sm mb-6">This article was curated and rendered natively by WikiStream.</p>
+                            <a id="wiki-link-footer" href="#" target="_blank" class="bg-white text-black px-6 py-2.5 rounded-full font-bold hover:bg-gray-200 transition-all inline-block">
+                                Original on Wikipedia
+                            </a>
+                        </div>
+                    </footer>
+                </article>
+            </div>
+        </main>
+
+        <!-- Right Sidebar (Only for XL screens, matching X layout) -->
+        <div class="hidden xl:block w-[350px] pl-8 py-4 h-screen sticky top-0">
+             <div class="bg-[#16181c] rounded-2xl p-4">
+                <h3 class="font-bold text-xl mb-4">Related Topics</h3>
+                <div class="text-dark-muted text-sm italic">Coming soon: AI-powered related articles...</div>
+             </div>
+        </div>
+    </div>
+
+    <script>
+        const title = "{{ title }}";
+        document.getElementById('article-date').innerText = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        
+        async function fetchArticle() {
+            try {
+                const response = await fetch(`/api/article/${encodeURIComponent(title)}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    document.getElementById('content').innerHTML = `
+                        <div class="bg-red-900/10 border border-red-500/30 text-red-200 px-6 py-6 rounded-2xl text-center">
+                            <i class="fas fa-exclamation-circle text-4xl mb-4 text-red-500"></i>
+                            <h3 class="font-bold text-xl mb-1">Article Not Found</h3>
+                            <p class="text-sm opacity-70">The knowledge you seek is currently unavailable.</p>
+                            <a href="/" class="mt-4 inline-block bg-white text-black px-6 py-2 rounded-full font-bold">Back Home</a>
+                        </div>
+                    `;
+                    document.getElementById('loading').classList.add('hidden');
+                    document.getElementById('article').classList.remove('hidden');
+                    document.getElementById('article').classList.replace('opacity-0', 'opacity-100');
+                    return;
+                }
+
+                const displayTitle = data.displaytitle;
+                document.getElementById('article-display-title').innerHTML = displayTitle;
+                document.getElementById('nav-title').innerHTML = displayTitle;
+                document.getElementById('wiki-link-footer').href = `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
+                
+                let html = data.text['*'];
+                html = html.replace(/href="\/wiki\//g, 'href="/wiki/');
+
+                document.getElementById('content').innerHTML = html;
+                
+                // Final reveal
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('article').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('article').classList.replace('opacity-0', 'opacity-100');
+                }, 50);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').innerHTML = '<div class="text-center py-20 text-red-500">Something went wrong. Please refresh.</div>';
+            }
+        }
+
+        fetchArticle();
+    </script>
+</body>
+</html>

@@ -6,6 +6,7 @@ import os
 import random
 import sys
 import traceback
+from datetime import datetime, timedelta
 
 app = Flask(__name__)
 
@@ -19,6 +20,50 @@ WIKI_API = "https://en.wikipedia.org/w/api.php"
 def index():
     return render_template('index.html')
 
+@app.route('/api/trends')
+def get_trends():
+    # Cache key for trends (refresh every 3 hours)
+    cache_key = "trends:daily"
+    ttl = 10800 
+
+    try:
+        cached_data = r.get(cache_key)
+        if cached_data:
+            return jsonify(json.loads(cached_data))
+    except Exception as e:
+        print(f"Redis Error: {e}", file=sys.stderr)
+
+    # Fetch "Most Read" from Wikipedia Feed API
+    yesterday = datetime.now() - timedelta(days=1)
+    date_str = yesterday.strftime("%Y/%m/%d")
+    url = f"https://api.wikimedia.org/feed/v1/wikipedia/en/most-read/{date_str}"
+    
+    headers = {
+        "User-Agent": "WikiStream/1.0 (https://github.com/azzar_budiyanto)"
+    }
+
+    try:
+        resp = requests.get(url, headers=headers, timeout=5)
+        if resp.status_code != 200:
+             return jsonify({"error": "Failed to fetch trends"}), 502
+        
+        data = resp.json()
+        articles = data.get('articles', [])[:5] # Top 5 trends
+        
+        # Minify for frontend
+        trends = [{
+            "title": a['titles']['normalized'],
+            "views": a['views'],
+            "rank": a['rank']
+        } for a in articles]
+
+        r.setex(cache_key, ttl, json.dumps(trends))
+        return jsonify(trends)
+
+    except Exception as e:
+        print(f"Trend Error: {e}", file=sys.stderr)
+        return jsonify([]), 500
+
 @app.route('/api/feed')
 def get_feed():
     mode = request.args.get('mode', 'random')
@@ -30,11 +75,8 @@ def get_feed():
         cache_key = f"search:{query}:{offset}"
         ttl = 3600 # 1 hour
     else:
-        # Use the client-provided offset (page count) to bucket random results.
-        # This ensures scrolling gets fresh content (page 1 != page 2),
-        # while still caching that specific page "slot" for a short time.
         cache_key = f"random:feed:{offset}" 
-        ttl = 600 # 10 mins (so if you scroll back up or reload, it's fast)
+        ttl = 600 # 10 mins
 
     # Check Cache
     try:
@@ -75,8 +117,6 @@ def get_feed():
         print(f"Requesting: {WIKI_API} Params: {params}", file=sys.stderr)
         resp = requests.get(WIKI_API, params=params, headers=headers, timeout=10)
         
-        print(f"Upstream Status: {resp.status_code}", file=sys.stderr)
-        
         if resp.status_code != 200:
             return jsonify({"error": f"Upstream API Error: {resp.status_code}"}), 502
 
@@ -92,6 +132,55 @@ def get_feed():
 
     except Exception as e:
         traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/wiki/<title>')
+def reader(title):
+    return render_template('reader.html', title=title)
+
+@app.route('/api/article/<title>')
+def get_article(title):
+    cache_key = f"article:{title}"
+    
+    # Try Redis Cache
+    try:
+        cached = r.get(cache_key)
+        if cached:
+            return jsonify(json.loads(cached))
+    except Exception as e:
+        print(f"Redis Error: {e}", file=sys.stderr)
+
+    # Fetch from Wikipedia API
+    params = {
+        "action": "parse",
+        "page": title,
+        "format": "json",
+        "prop": "text|images|sections|displaytitle",
+        "disableeditsection": True,
+        "mobileformat": True
+    }
+    
+    headers = {
+        "User-Agent": "WikiStream/1.0 (https://github.com/azzar_budiyanto)"
+    }
+
+    try:
+        resp = requests.get(WIKI_API, params=params, headers=headers, timeout=10)
+        data = resp.json()
+        
+        if "error" in data:
+            return jsonify(data), 404
+
+        article_data = data.get("parse", {})
+        
+        # Cache for 24 hours
+        try:
+            r.setex(cache_key, 86400, json.dumps(article_data))
+        except:
+            pass
+            
+        return jsonify(article_data)
+    except Exception as e:
         return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':

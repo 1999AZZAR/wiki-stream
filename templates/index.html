@@ -86,38 +86,28 @@
     <div class="max-w-7xl mx-auto flex justify-center min-h-screen">
         
         <!-- Sidebar (Desktop) -->
-        <div class="hidden sm:flex w-[275px] flex-col justify-between h-screen sticky top-0 px-2 py-4 border-r border-dark-border mr-4 lg:mr-8">
+        <div class="hidden sm:flex w-[275px] flex-col justify-between h-screen sticky top-0 px-2 py-4 border-r border-dark-border mr-0">
             <div class="space-y-6">
                 <div class="px-3">
-                    <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-2xl hover:bg-gray-200 transition-colors cursor-pointer">W</div>
+                    <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-serif font-bold text-2xl hover:bg-gray-200 transition-colors cursor-pointer" onclick="resetHome()">W</div>
                 </div>
                 <nav class="space-y-2">
-                    <a href="#" onclick="resetHome(); return false;" class="flex items-center gap-4 px-3 py-3 rounded-full text-xl font-bold hover:bg-white/10 w-max pr-8 transition-colors"><i class="fas fa-home"></i> Home</a>
+                    <a href="#" onclick="resetHome(); return false;" class="flex items-center gap-4 px-3 py-3 rounded-full text-xl font-bold hover:bg-white/10 w-max pr-8 transition-colors text-dark-accent"><i class="fas fa-home"></i> Home</a>
                     <a href="#" onclick="resetHome(); return false;" class="flex items-center gap-4 px-3 py-3 rounded-full text-xl text-dark-text hover:bg-dark-hover w-max pr-8 transition-colors"><i class="fas fa-hashtag"></i> Explore</a>
                 </nav>
             </div>
-            <div class="px-3 mb-4">
-                <div class="flex items-center gap-3 p-3 rounded-full hover:bg-dark-hover cursor-pointer transition-colors">
-                    <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-bold">A</div>
-                    <div class="leading-tight">
-                        <div class="font-bold">Azzar</div>
-                        <div class="text-dark-muted text-sm">@azzar_budiyanto</div>
-                    </div>
-                    <i class="fas fa-ellipsis-h ml-auto text-dark-text"></i>
-                </div>
-            </div>
         </div>
 
-        <!-- Main Feed -->
-        <main class="w-full max-w-[600px] border-x border-dark-border min-h-screen sm:mt-0 mt-14">
+        <!-- Main Feed (Expanded for Desktop) -->
+        <main class="w-full lg:max-w-4xl border-x border-dark-border min-h-screen sm:mt-0 mt-14">
             
             <!-- Desktop Header -->
-            <div class="hidden sm:block sticky top-0 z-40 bg-black/80 backdrop-blur-md border-b border-dark-border px-4 py-3 flex justify-end items-center">
+            <div class="hidden sm:block sticky top-0 z-40 bg-black/80 backdrop-blur-md border-b border-dark-border px-4 py-3">
                 <!-- Search Bar -->
-                <div class="relative w-full max-w-md group">
+                <div class="relative w-full max-w-2xl mx-auto group">
                     <i class="fas fa-search absolute left-4 top-3 text-dark-muted group-focus-within:text-[#1d9bf0]"></i>
                     <input type="text" id="search-input" placeholder="Search Wikipedia" 
-                        class="w-full bg-[#202327] border-none rounded-full py-2 pl-12 pr-4 text-dark-text placeholder-dark-muted focus:ring-1 focus:ring-[#1d9bf0] focus:bg-black transition-all outline-none">
+                        class="w-full bg-[#202327] border-none rounded-full py-2.5 pl-12 pr-4 text-dark-text placeholder-dark-muted focus:ring-1 focus:ring-[#1d9bf0] focus:bg-black transition-all outline-none text-lg">
                 </div>
             </div>
 
@@ -148,33 +138,9 @@
             <div class="bg-[#16181c] rounded-2xl p-4 space-y-4">
                 <h3 class="font-bold text-xl">What's happening</h3>
                 
-                <div class="space-y-4">
-                    <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors">
-                        <div class="text-xs text-dark-muted flex justify-between">
-                            <span>Technology · Trending</span>
-                            <i class="fas fa-ellipsis-h"></i>
-                        </div>
-                        <div class="font-bold">OpenClaw</div>
-                        <div class="text-xs text-dark-muted">12.5K posts</div>
-                    </div>
-                    
-                    <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors">
-                        <div class="text-xs text-dark-muted flex justify-between">
-                            <span>Indonesia · Trending</span>
-                            <i class="fas fa-ellipsis-h"></i>
-                        </div>
-                        <div class="font-bold">#NasiGoreng</div>
-                        <div class="text-xs text-dark-muted">54.2K posts</div>
-                    </div>
-
-                     <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors">
-                        <div class="text-xs text-dark-muted flex justify-between">
-                            <span>Science · Trending</span>
-                            <i class="fas fa-ellipsis-h"></i>
-                        </div>
-                        <div class="font-bold">SpaceX</div>
-                        <div class="text-xs text-dark-muted">102K posts</div>
-                    </div>
+                <div id="trends-list" class="space-y-4">
+                    <!-- Loaded via JS -->
+                    <div class="p-2 text-dark-muted text-sm">Loading trends...</div>
                 </div>
             </div>
         </div>
@@ -213,8 +179,8 @@
                         <p id="modal-desc" class="text-[17px] leading-7 text-[#e7e9ea]"></p>
                     </div>
 
-                    <a id="modal-link" href="#" target="_blank" class="mt-8 block w-full bg-white text-black font-bold text-center py-3 rounded-full hover:bg-gray-200 transition-colors">
-                        Read on Wikipedia
+                    <a id="modal-link" href="#" class="mt-8 block w-full bg-white text-black font-bold text-center py-3 rounded-full hover:bg-gray-200 transition-colors">
+                        Read Full Article
                     </a>
                 </div>
             </div>
@@ -398,12 +364,12 @@
                         <!-- Action Bar -->
                         <div class="flex justify-between mt-3 max-w-[425px] text-dark-muted text-[13px] border-t border-dark-border pt-3">
                             
-                            <!-- Read (External) -->
-                            <a href="https://en.wikipedia.org/?curid=${page.pageid}" target="_blank" 
+                            <!-- Read (Custom Reader) -->
+                            <a href="/wiki/${encodeURIComponent(page.title)}" 
                                class="group flex items-center gap-2 hover:text-[#1d9bf0] transition-colors"
                                onclick="event.stopPropagation();">
                                 <div class="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-[#1d9bf0]/10 transition-colors">
-                                    <i class="fas fa-external-link-alt text-base"></i>
+                                    <i class="fas fa-book-open text-base"></i>
                                 </div>
                                 <span>Read</span>
                             </a>
@@ -444,7 +410,7 @@
         function openModal(page) {
             modalTitle.innerText = page.title;
             modalDesc.innerText = page.extract;
-            modalLink.href = `https://en.wikipedia.org/?curid=${page.pageid}`;
+            modalLink.href = `/wiki/${encodeURIComponent(page.title)}`;
             
             if (page.thumbnail) {
                 modalImg.src = page.thumbnail.source;
@@ -499,6 +465,42 @@
         // Init
         fetchContent();
         fetchContent(); // Pre-load a bit more
+        fetchTrends();
+
+        async function fetchTrends() {
+            const list = document.getElementById('trends-list');
+            try {
+                const res = await fetch('/api/trends');
+                const trends = await res.json();
+                
+                if(!trends.length) {
+                    list.innerHTML = '<div class="text-dark-muted p-2">No trends available.</div>';
+                    return;
+                }
+
+                list.innerHTML = trends.map(t => `
+                    <div class="cursor-pointer hover:bg-white/5 p-2 -mx-2 rounded-lg transition-colors"
+                         onclick="startSearch('${t.title.replace(/'/g, "\\'")}')">
+                        <div class="text-xs text-dark-muted flex justify-between">
+                            <span>Trending · Rank #${t.rank}</span>
+                            <i class="fas fa-ellipsis-h"></i>
+                        </div>
+                        <div class="font-bold">${t.title.replace(/_/g, ' ')}</div>
+                        <div class="text-xs text-dark-muted">${formatViews(t.views)} views</div>
+                    </div>
+                `).join('');
+
+            } catch(e) {
+                console.error("Trends Error", e);
+                list.innerHTML = '<div class="text-red-500 p-2">Failed to load trends.</div>';
+            }
+        }
+
+        function formatViews(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num;
+        }
     </script>
 </body>
 </html>
